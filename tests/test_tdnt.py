@@ -260,7 +260,7 @@ class TestTDNT(unittest.TestCase):
         tdnt_btn.click()
         self.assertTrue(len(received) > 0)
         self.assertIn("Tableau de déclaration des nouveaux types", received[0])
-        self.assertIn("Enregistrement", received[0])
+        self.assertNotIn("Enregistrement", received[0])
         self.assertIn("Tableau de 100 Entier", received[0])
 
     def test_symbols_bar_symbols_and_separate_groups(self):
