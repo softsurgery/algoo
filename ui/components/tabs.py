@@ -3,9 +3,9 @@ Reusable TabWidget component with declarative props and optional standalone them
 """
 
 from typing import Callable, Optional, Sequence, Tuple, Union
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QEvent
 from PyQt5.QtGui import QFont, QIcon
-from PyQt5.QtWidgets import QTabWidget, QWidget
+from PyQt5.QtWidgets import QFrame, QScrollArea, QStackedWidget, QTabWidget, QWidget
 
 
 TabItem = Union[
@@ -43,7 +43,7 @@ class AppTabWidget(QTabWidget):
         self.setMovable(movable)
         self.setDocumentMode(document_mode)
         self.setTabPosition(tab_position)
-        self.setUsesScrollButtons(uses_scroll_buttons)
+        self.setUsesScrollButtons(False)
         if elide_mode is not None:
             self.setElideMode(elide_mode)
         if font is not None:
@@ -52,6 +52,20 @@ class AppTabWidget(QTabWidget):
             self.setObjectName(object_name)
 
         self.tabBar().setCursor(Qt.PointingHandCursor)
+
+        self._tab_scroll_area = QScrollArea(self)
+        self._tab_scroll_area.setFrameShape(QFrame.NoFrame)
+        self._tab_scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._tab_scroll_area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarAsNeeded if uses_scroll_buttons else Qt.ScrollBarAlwaysOff
+        )
+        self._tab_scroll_area.setWidgetResizable(False)
+        self._tab_scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self._tab_scroll_area.viewport().setAutoFillBackground(False)
+        self.tabBar().setParent(self._tab_scroll_area)
+        self._tab_scroll_area.setWidget(self.tabBar())
+
+        self.currentChanged.connect(self._ensure_current_tab_visible)
 
         if tabs:
             self.set_tabs(tabs)
@@ -65,6 +79,82 @@ class AppTabWidget(QTabWidget):
 
         if is_dark is not None:
             self.set_dark_mode(is_dark)
+
+        self._layout_tabs()
+
+    def _layout_tabs(self) -> None:
+        """Positions the scrollable tab bar and shifts the pane when the horizontal scrollbar is shown."""
+        if not hasattr(self, "_tab_scroll_area"):
+            return
+        tb = self.tabBar()
+        tb_hint = tb.sizeHint()
+        cw_right = self.cornerWidget(Qt.TopRightCorner)
+        cw_right_w = cw_right.sizeHint().width() if cw_right and cw_right.isVisible() else 0
+        avail_w = max(0, self.width() - cw_right_w)
+
+        tb_w = max(avail_w, tb_hint.width())
+        tb_h = tb_hint.height()
+        tb.resize(tb_w, tb_h)
+
+        hbar = self._tab_scroll_area.horizontalScrollBar()
+        need_sb = (
+            self._tab_scroll_area.horizontalScrollBarPolicy() != Qt.ScrollBarAlwaysOff
+            and tb_hint.width() > avail_w
+        )
+        sb_h = hbar.sizeHint().height() if need_sb else 0
+        scroll_h = tb_h + sb_h
+
+        if self.tabPosition() == QTabWidget.South:
+            self._tab_scroll_area.setGeometry(0, max(0, self.height() - scroll_h), avail_w, scroll_h)
+        else:
+            self._tab_scroll_area.setGeometry(0, 0, avail_w, scroll_h)
+
+        stacked = self.findChild(QStackedWidget)
+        if stacked is not None:
+            r = stacked.geometry()
+            margin = max(0, r.x())
+            if self.tabPosition() == QTabWidget.South:
+                stacked.setGeometry(margin, margin, max(0, self.width() - 2 * margin), max(0, self.height() - scroll_h - margin))
+            else:
+                stacked.setGeometry(margin, scroll_h + margin, max(0, self.width() - 2 * margin), max(0, self.height() - scroll_h - 2 * margin))
+
+    def _ensure_current_tab_visible(self, index: int) -> None:
+        """Scrolls the tab bar so the newly selected tab header is visible."""
+        if not hasattr(self, "_tab_scroll_area") or index < 0:
+            return
+        rect = self.tabBar().tabRect(index)
+        if rect.isValid():
+            self._tab_scroll_area.ensureVisible(rect.center().x(), rect.center().y(), 20, 0)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._layout_tabs()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._layout_tabs()
+
+    def tabInserted(self, index: int) -> None:
+        super().tabInserted(index)
+        self._layout_tabs()
+
+    def tabRemoved(self, index: int) -> None:
+        super().tabRemoved(index)
+        self._layout_tabs()
+
+    def setTabText(self, index: int, text: str) -> None:
+        super().setTabText(index, text)
+        self._layout_tabs()
+
+    def setCornerWidget(self, widget: Optional[QWidget], corner: Qt.Corner = Qt.TopRightCorner) -> None:
+        super().setCornerWidget(widget, corner)
+        self._layout_tabs()
+
+    def event(self, ev: QEvent) -> bool:
+        res = super().event(ev)
+        if ev.type() == QEvent.LayoutRequest:
+            self._layout_tabs()
+        return res
 
     def set_tabs(self, tabs: Sequence[TabItem]) -> None:
         """Replaces all tabs from (widget, label[, icon[, tooltip]]) tuples."""
