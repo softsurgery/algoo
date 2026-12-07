@@ -1,53 +1,53 @@
 # Algoo
 
-Environnement de Développement Intégré (IDE) moderne développé par **[softsurgery](https://github.com/softsurgery)** avec **PyQt 5**, inspiré de l'ergonomie pédagogique de **Thonny**, spécialement conçu pour compiler et exécuter les algorithmes éducatifs.
+Modern Integrated Development Environment (IDE) developed by **[softsurgery](https://github.com/softsurgery)** with **PyQt 5**, inspired by the educational ergonomics of **Thonny**, specifically designed to compile and execute educational algorithms.
 
-🔗 **Dépôt GitHub :** [https://github.com/softsurgery/algoo](https://github.com/softsurgery/algoo)
-
----
-
-## Fonctionnalités Clés
-
-### 1. Interface Moderne et Ergonomique (Inspirée de Thonny)
-- **Barre d'outils ergonomique :** Boutons iconographiques larges et modernes pour `Nouveau`, `Ouvrir`, `Enregistrer`, `Exécuter` (Vert F5), `Traduire en Python` (Bleu/Or F6), `Arrêter` (Rouge Échap), menu déroulant `Exemples Bac` et bascule `Thème Clair / Sombre`.
-- **Barre d'insertion rapide de symboles algorithmiques :** Insertion en un clic des symboles algorithmiques usuels (`←`, `≠`, `≤`, `≥`, `∈`, `[vi .. vf]`, `{..}`, `Div`, `Mod`) ainsi que des blocs de structures conditionnelles et itératives (`Si`, `Pour`, `Tant que`, `Répéter`, `Selon`) avec conservation automatique de l'indentation courante sur tout le bloc.
-- **Éditeur d'algorithmes multi-onglets :**
-  - Numérotation des lignes avec surbrillance de la ligne active.
-  - Coloration syntaxique complète pour les algorithmes (mots-clés, types simples et structurés, fonctions prédéfinies, opérateurs, chaînes et commentaires).
-  - Indentation automatique intelligente après `DEBUT`, `Alors`, `Sinon`, `Faire`, `Selon`, `Répéter`.
-  - Signalement visuel des erreurs à la ligne exacte.
-- **Console / Shell Interactive (Bas de page) :**
-  - Exécution asynchrone non bloquante via `QProcess` (l'interface ne gèle jamais).
-  - Gestion interactive native de l'opération d'entrée `Lire(x)` via la zone de commande `>>>`.
-  - Affichage en couleurs (Sorties standards, invites en bleu, saisies en violet, erreurs en rouge).
-  - Arrêt forcé instantané en cas de boucle infinie.
-
-### 2. Panneau Latéral Multifonctionnel
-- **Code Python généré :** Affichage en temps réel du code Python 3 traduit selon les règles d'implémentation (utilisation de `numpy.array`, dictionnaires pour les enregistrements, `match/case` pour les Selon, imports modulaires, conversions automatiques). Possibilité de copier le code ou de l'exporter en `.py`.
-- **Inspecteur de Variables :** Affichage tabulaire des variables actives, leurs types algorithmiques et leurs valeurs.
-- **Tableau T.D.O. & T.D.N.T. :** Visualisation et analyse automatique du Tableau de Déclaration des Objets (Objets, Types/Natures, et équivalences Python) et des Nouveaux Types.
-- **Snippets & Collections :** Bibliothèque de codes algorithmiques organisés par collections avec fiches explicatives Markdown et insertion directe dans l'éditeur.
-- **Assistant & Guide :** Fiches de synthèse et aide-mémoire avec coloration syntaxique haute visibilité (modes clair et sombre) et conseils pédagogiques automatiques lors d'erreurs de syntaxe ou d'exécution.
+🔗 **GitHub Repository:** [https://github.com/softsurgery/algoo](https://github.com/softsurgery/algoo)
 
 ---
 
-## Équivalences Algorithme et Python
+## Key Features
 
-| Syntaxe Algorithmique | Implémentation Python |
+### 1. Modern and Ergonomic Interface (Inspired by Thonny)
+- **Ergonomic toolbar:** Large, modern icon buttons for `New`, `Open`, `Save`, `Run` (Green F5), `Translate to Python` (Blue/Gold F6), `Stop` (Red Esc), `Exemples Bac` dropdown menu, and `Light / Dark Theme` toggle.
+- **Quick algorithmic symbol insertion bar:** One-click insertion of common algorithmic symbols (`←`, `≠`, `≤`, `≥`, `∈`, `[vi .. vf]`, `{..}`, `Div`, `Mod`) as well as conditional and iterative structure blocks (`Si`, `Pour`, `Tant que`, `Répéter`, `Selon`) while automatically preserving the current indentation across the entire block.
+- **Multi-tab algorithm editor:**
+  - Line numbering with active line highlighting.
+  - Full syntax highlighting for algorithms (keywords, simple and structured types, built-in functions, operators, strings, and comments).
+  - Smart automatic indentation after `DEBUT`, `Alors`, `Sinon`, `Faire`, `Selon`, `Répéter`.
+  - Visual error reporting at the exact line.
+- **Interactive Console / Shell (Bottom panel):**
+  - Non-blocking asynchronous execution via `QProcess` (the interface never freezes).
+  - Native interactive handling of the `Lire(x)` input operation via the `>>>` command prompt.
+  - Color-coded output (standard output, prompts in blue, input in purple, errors in red).
+  - Instant forced stop in case of an infinite loop.
+
+### 2. Multifunctional Side Panel
+- **Generated Python Code:** Real-time display of Python 3 code translated according to implementation rules (using `numpy.array`, dictionaries for records, `match/case` for `Selon`, modular imports, automatic conversions). Option to copy the code or export it as a `.py` file.
+- **Variable Inspector:** Tabular display of active variables, their algorithmic types, and their values.
+- **T.D.O. & T.D.N.T. Table:** Visualization and automatic analysis of the Object Declaration Table (Objects, Types/Natures, and Python equivalents) and New Types.
+- **Snippets & Collections:** Library of algorithmic code organized by collections with Markdown explanatory sheets and direct insertion into the editor.
+- **Assistant & Guide:** Summary sheets and cheat sheets with high-visibility syntax highlighting (light and dark modes) and automatic educational tips on syntax or runtime errors.
+
+---
+
+## Algorithm and Python Equivalents
+
+| Algorithmic Syntax | Python Implementation |
 |-----------------------------|---------------------------------|
-| `Lire(x)` | `x = input()` / conversion selon le type TDO |
+| `Lire(x)` | `x = input()` / conversion according to TDO type |
 | `Écrire(...)` | `print(..., end='')` |
 | `Écrire_nl(...)` | `print(...)` |
-| `x ← expr` ou `x <- expr` | `x = expr` |
+| `x ← expr` or `x <- expr` | `x = expr` |
 | `Tableau de N Entier` | `array([0] * N)` (`from numpy import array`) |
 | `Tableau de N lignes * M colonnes` | `array([[0] * M] * N)` |
-| `Enregistrement` | `dict(champ1=..., champ2=...)` et accès `E['champ']` |
+| `Enregistrement` | `dict(champ1=..., champ2=...)` and `E['champ']` access |
 | `Selon <Sélecteur>` | `match Sélecteur : case ...` (Python 3.10+) |
 | `Pour i de début à fin [Pas=p]` | `for i in range(début, fin + 1, pas):` |
 | `Tant que <cond> Faire` | `while <cond>:` |
 | `Répéter ... Jusqu'à <cond>` | `while True: ... if <cond>: break` |
 | `Fonction Nom(...) : Type` | `def Nom(...): ... return résultat` |
-| `Procédure Nom(@p1, ...)` | `def Nom(p1, ...):` (gestion passage par adresse) |
+| `Procédure Nom(@p1, ...)` | `def Nom(p1, ...):` (pass-by-reference handling) |
 | `Div`, `Mod`, `Et`, `Ou`, `Non` | `//`, `%`, `and`, `or`, `not` |
 | `≠`, `≤`, `≥`, `∈ [a .. b]` | `!=`, `<=`, `>=`, `a <= x <= b` |
 | `Arrondi`, `RacineCarré`, `Aléa` | `round()`, `sqrt()`, `randint()` |
@@ -56,15 +56,15 @@ Environnement de Développement Intégré (IDE) moderne développé par **[softs
 
 ---
 
-## Lancement de l'Application
+## Running the Application
 
-Assurez-vous que PyQt5 et NumPy sont installés :
+Make sure PyQt5 and NumPy are installed:
 
 ```bash
 python3 main.py
 ```
 
-### Exécuter les tests unitaires du compilateur :
+### Run compiler unit tests:
 
 ```bash
 python3 -m unittest discover tests
@@ -72,26 +72,26 @@ python3 -m unittest discover tests
 
 ---
 
-## Exemples & Snippets Inclus
+## Included Examples & Snippets
 
-Les exemples suivants sont intégrés dans le menu **Exemples Bac** :
-1. `somme_diviseurs.algo` : Recherche d'un nombre parfait (boucle Pour, Div, Mod).
-2. `tri_bulles.algo` : Tri à bulles avec tableaux NumPy 1D et nombres aléatoires (`Aléa`).
-3. `palindrome.algo` : Sous-programme (Fonction), manipulation de chaînes (`Long`, `Majus`) et boucle `Tant que`.
-4. `matrice_alea.algo` : Tableaux NumPy 2D (lignes * colonnes) et parcours imbriqué.
-5. `gestion_eleves.algo` : Enregistrement (`dict`) et structure à choix multiples (`Selon`).
+The following examples are built into the **Exemples Bac** menu:
+1. `somme_diviseurs.algo`: Finding a perfect number (`Pour` loop, `Div`, `Mod`).
+2. `tri_bulles.algo`: Bubble sort with 1D NumPy arrays and random numbers (`Aléa`).
+3. `palindrome.algo`: Subprogram (`Fonction`), string manipulation (`Long`, `Majus`), and `Tant que` loop.
+4. `matrice_alea.algo`: 2D NumPy arrays (`lignes * colonnes`) and nested traversal.
+5. `gestion_eleves.algo`: Record (`dict`) and multi-branch selection structure (`Selon`).
 
-### Collections de Snippets (`snippets/`)
-- **01_Arithmetique** : `nombre_premier`, `somme_diviseurs`, `factoriel`, `puissance`, `conversions_bases` (binaire, octal, hexadécimal ↔ décimal, fonctions dédiées et générique).
-- **02_Chaines_et_Conditions** : `chaine_alphabetique`, `palindrome`, `ord_chr` (codes ASCII `Ord`/`Chr`), `chiffrement_cesar` (chiffrement et déchiffrement de César).
-- **03_Tris_et_Tableaux** : `tri_bulles`, `tri_insertion`, `tri_selection`, `tri_shell`, `recherche_dichotomique`.
-- **04_Matrices** : `inverser_matrice`, `matrice_alea`.
-- **05_Structures_et_Enregistrements** : `gestion_eleves`, `players_ranking`.
-- **06_Recursive** : `rec_factoriel`, `rec_puissance`, `rec_affichage_tableau` (2 méthodes : avec compteur `i` et en tronquant `n`).
+### Snippet Collections (`snippets/`)
+- **01_Arithmetique**: `nombre_premier`, `somme_diviseurs`, `factoriel`, `puissance`, `conversions_bases` (binary, octal, hexadecimal ↔ decimal, dedicated and generic functions).
+- **02_Chaines_et_Conditions**: `chaine_alphabetique`, `palindrome`, `ord_chr` (ASCII codes `Ord`/`Chr`), `chiffrement_cesar` (Caesar cipher encryption and decryption).
+- **03_Tris_et_Tableaux**: `tri_bulles`, `tri_insertion`, `tri_selection`, `tri_shell`, `recherche_dichotomique`.
+- **04_Matrices**: `inverser_matrice`, `matrice_alea`.
+- **05_Structures_et_Enregistrements**: `gestion_eleves`, `players_ranking`.
+- **06_Recursive**: `rec_factoriel`, `rec_puissance`, `rec_affichage_tableau` (2 methods: with counter `i` and by truncating `n`).
 
 ---
 
-## Auteur & Contribution
+## Author & Contribution
 
-- **Développeur :** [softsurgery](https://github.com/softsurgery)
-- **Dépôt du projet :** [https://github.com/softsurgery/algoo](https://github.com/softsurgery/algoo)
+- **Developer:** [softsurgery](https://github.com/softsurgery)
+- **Project Repository:** [https://github.com/softsurgery/algoo](https://github.com/softsurgery/algoo)
