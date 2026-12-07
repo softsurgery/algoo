@@ -101,16 +101,17 @@ class StatementTranslator:
                 i = next_i
                 continue
 
-            # 3. Pour <compteur> de <debut> à <fin> [Pas = <p>] Faire ... Fin Pour
-            m_pour = re.match(r'^pour\s+([a-zA-Z0-9_]+)\s+de\s+(.+?)\s+à\s+(.+?)(?:\s+pas\s*=\s*(.+?))?\s+faire$', s, re.IGNORECASE)
+            # 3. Pour <compteur> de <debut> à <fin> [Pas [=] <p> | (Pas [=] <p>)] Faire ... Fin Pour
+            step_clause = r'(?:\s*\(\s*pas(?:\s*=\s*|\s+)(.+?)\s*\)|\s+pas(?:\s*=\s*|\s+)(.+?))?'
+            m_pour = re.match(rf'^pour\s+([a-zA-Z0-9_\u00C0-\u017F]+)\s+de\s+(.+?)\s+à\s+(.+?){step_clause}(?:\s+|(?<=\)))faire$', s, re.IGNORECASE)
             if not m_pour:
-                m_pour = re.match(r'^pour\s+([a-zA-Z0-9_]+)\s+de\s+(.+?)\s+a\s+(.+?)(?:\s+pas\s*=\s*(.+?))?\s+faire$', s, re.IGNORECASE)
+                m_pour = re.match(rf'^pour\s+([a-zA-Z0-9_\u00C0-\u017F]+)\s+de\s+(.+?)\s+a\s+(.+?){step_clause}(?:\s+|(?<=\)))faire$', s, re.IGNORECASE)
             
             if m_pour:
                 counter = m_pour.group(1)
                 start_val = self.expr_trans.translate_expression(m_pour.group(2))
                 end_val = self.expr_trans.translate_expression(m_pour.group(3))
-                step_val = m_pour.group(4)
+                step_val = m_pour.group(4) or m_pour.group(5)
                 
                 if step_val is not None:
                     step_expr = self.expr_trans.translate_expression(step_val)
