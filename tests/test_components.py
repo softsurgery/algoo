@@ -377,6 +377,24 @@ class TestComponents(unittest.TestCase):
         # Tab headers must not be squeezed below their full sizeHint width
         self.assertGreaterEqual(tabs.tabBar().width(), tabs.tabBar().sizeHint().width())
 
+        # Mouse wheel over tabBar scrolls horizontally
+        from PyQt5.QtGui import QWheelEvent
+        from PyQt5.QtCore import QPointF
+        hbar.setValue(0)
+        wheel_ev = QWheelEvent(
+            QPointF(10, 10), QPointF(10, 10),
+            QPointF(0, -120).toPoint(), QPointF(0, -120).toPoint(),
+            -120, Qt.Vertical, Qt.NoButton, Qt.NoModifier,
+        )
+        QApplication.sendEvent(tabs.tabBar(), wheel_ev)
+        self.assertGreater(hbar.value(), 0)
+
+        # Selecting the last tab scrolls it into view
+        hbar.setValue(0)
+        tabs.setCurrentIndex(tabs.count() - 1)
+        self.app.processEvents()
+        self.assertGreater(hbar.value(), 0)
+
         # Wide enough for all tabs -> scrollbar no longer needed
         tabs.resize(1200, 200)
         self.app.processEvents()
