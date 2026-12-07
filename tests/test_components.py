@@ -363,6 +363,26 @@ class TestComponents(unittest.TestCase):
         tabs.set_dark_mode(False)
         self.assertIn("#ffffff", tabs.styleSheet())
 
+    def test_app_tab_widget_header_scrollbar(self):
+        tabs = AppTabWidget(
+            tabs=[(QWidget(), f"Long Tab Header {i}") for i in range(6)],
+            is_dark=False,
+        )
+        tabs.resize(250, 200)
+        tabs.show()
+        self.app.processEvents()
+
+        hbar = tabs._tab_scroll_area.horizontalScrollBar()
+        self.assertGreater(hbar.maximum(), 0)
+        # Tab headers must not be squeezed below their full sizeHint width
+        self.assertGreaterEqual(tabs.tabBar().width(), tabs.tabBar().sizeHint().width())
+
+        # Wide enough for all tabs -> scrollbar no longer needed
+        tabs.resize(1200, 200)
+        self.app.processEvents()
+        self.assertEqual(hbar.maximum(), 0)
+        tabs.close()
+
     def test_app_info_table_props_and_theme(self):
         tbl = AppInfoTable(
             rows=[("Développeur", "softsurgery"), ("Moteur", "Python 3")],

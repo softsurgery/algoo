@@ -4,8 +4,10 @@ Allows one-click insertion of official algorithmic symbols:
 LT, LTE, GT, GTE, NEQ, MOD, DIV, IN, ASSIGN, control structures, and declaration tables (TDNT, TDOG, TDOL).
 """
 
-from PyQt5.QtWidgets import QWidget, QHBoxLayout, QPushButton, QLabel
-from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtWidgets import (
+    QWidget, QHBoxLayout, QPushButton, QLabel, QScrollArea, QFrame, QSizePolicy
+)
+from PyQt5.QtCore import pyqtSignal, Qt
 
 from ui.components import AppCloseButton
 
@@ -20,8 +22,28 @@ class SymbolsBar(QWidget):
         self._setup_ui()
 
     def _setup_ui(self):
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(6, 4, 6, 20)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+
+        outer_layout = QHBoxLayout(self)
+        outer_layout.setContentsMargins(0, 0, 6, 0)
+        outer_layout.setSpacing(4)
+
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.NoFrame)
+        self.scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.scroll_area.setMinimumWidth(0)
+        self.scroll_area.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area.viewport().setAutoFillBackground(False)
+
+        self.content_widget = QWidget()
+        self.content_widget.setAutoFillBackground(False)
+        self.content_widget.setStyleSheet("background: transparent;")
+
+        layout = QHBoxLayout(self.content_widget)
+        layout.setContentsMargins(6, 4, 6, 4)
         layout.setSpacing(4)
 
         self.lbl_sym = QLabel("Symboles :")
@@ -41,15 +63,7 @@ class SymbolsBar(QWidget):
         ]
 
         for label, text_to_insert, tooltip in symbols:
-            btn = QPushButton(label)
-            btn.setToolTip(tooltip)
-            btn.setFixedHeight(26)
-            btn.setMinimumWidth(32)
-            btn.setStyleSheet(
-                "QPushButton { font-weight: bold; font-size: 11px; padding: 2px 6px; border-radius: 4px; }"
-            )
-            btn.clicked.connect(lambda _, t=text_to_insert: self.insert_requested.emit(t))
-            layout.addWidget(btn)
+            self._add_button(layout, label, text_to_insert, tooltip)
 
         # Snippet separator
         self.sep = QLabel("|")
@@ -67,14 +81,7 @@ class SymbolsBar(QWidget):
         ]
 
         for label, text_to_insert, tooltip in snippets:
-            btn = QPushButton(label)
-            btn.setToolTip(tooltip)
-            btn.setFixedHeight(26)
-            btn.setStyleSheet(
-                "QPushButton { font-weight: bold; font-size: 11px; padding: 2px 6px; border-radius: 4px; }"
-            )
-            btn.clicked.connect(lambda _, t=text_to_insert: self.insert_requested.emit(t))
-            layout.addWidget(btn)
+            self._add_button(layout, label, text_to_insert, tooltip)
 
         # Tables separator
         self.sep2 = QLabel("|")
@@ -91,16 +98,15 @@ class SymbolsBar(QWidget):
         ]
 
         for label, text_to_insert, tooltip in table_shortcuts:
-            btn = QPushButton(label)
-            btn.setToolTip(tooltip)
-            btn.setFixedHeight(26)
-            btn.setStyleSheet(
-                "QPushButton { font-weight: bold; font-size: 11px; padding: 2px 6px; border-radius: 4px; }"
-            )
-            btn.clicked.connect(lambda _, t=text_to_insert: self.insert_requested.emit(t))
-            layout.addWidget(btn)
+            self._add_button(layout, label, text_to_insert, tooltip)
 
         layout.addStretch()
+
+        self.scroll_area.setWidget(self.content_widget)
+        self.scroll_area.horizontalScrollBar().rangeChanged.connect(
+            self._update_scroll_area_height
+        )
+        outer_layout.addWidget(self.scroll_area, 1)
 
         self.btn_close = AppCloseButton(
             self,
@@ -108,9 +114,32 @@ class SymbolsBar(QWidget):
             is_dark=self.is_dark,
             on_clicked=self.close_requested.emit,
         )
-        layout.addWidget(self.btn_close)
+        outer_layout.addWidget(self.btn_close, 0, Qt.AlignVCenter)
 
         self.set_dark_mode(self.is_dark)
+        self._update_scroll_area_height(0, 0)
+
+    def _add_button(self, layout, label: str, text_to_insert: str, tooltip: str):
+        """Creates a fixed-size symbol/snippet button and adds it to the bar layout."""
+        btn = QPushButton(label)
+        btn.setToolTip(tooltip)
+        btn.setFixedHeight(26)
+        btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        btn.setStyleSheet(
+            "QPushButton { font-weight: bold; font-size: 11px; padding: 2px 6px; border-radius: 4px; }"
+        )
+        btn.clicked.connect(lambda _, t=text_to_insert: self.insert_requested.emit(t))
+        layout.addWidget(btn)
+
+    def _update_scroll_area_height(self, min_val: int, max_val: int):
+        """Keeps the scroll area compact while reserving space for the horizontal scrollbar when needed."""
+        content_height = self.content_widget.sizeHint().height()
+        if max_val > min_val:
+            sb_height = self.scroll_area.horizontalScrollBar().sizeHint().height()
+            self.scroll_area.setFixedHeight(content_height + sb_height)
+        else:
+            self.scroll_area.setFixedHeight(content_height)
+        self.updateGeometry()
 
     def set_dark_mode(self, is_dark: bool):
         self.is_dark = is_dark
