@@ -2,11 +2,10 @@
 Theme selection page for PreferencesDialog (System, Light, Dark).
 """
 
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QGroupBox, QButtonGroup, QLabel
+from PyQt5.QtWidgets import QWidget, QVBoxLayout, QGroupBox, QButtonGroup
 from PyQt5.QtCore import QSize
 from ui.components import AppRadioButton
 from ui.dialogs.preferences_dialog.header import create_section_header
-from ui.theme_utils import detect_system_dark_mode
 from ui.icons import create_icon
 
 
@@ -61,17 +60,7 @@ class ThemePage(QWidget):
 
         layout.addWidget(box)
 
-        # System detection info card
-        sys_detected = "Sombre (Dark)" if detect_system_dark_mode() else "Clair (Light)"
-        self.lbl_sys_info = QLabel(f"ℹ️  Thème système actuellement détecté : <b>{sys_detected}</b>")
-        self.lbl_sys_info.setObjectName("pref_sys_info")
-        layout.addWidget(self.lbl_sys_info)
-
         layout.addStretch()
-
-    def update_system_info(self, is_dark: bool):
-        sys_detected = "Sombre (Dark)" if is_dark else "Clair (Light)"
-        self.lbl_sys_info.setText(f"ℹ️  Thème système actuellement détecté : <b>{sys_detected}</b>")
 
     def update_icons(self, is_dark: bool):
         icon_color = "#cdd6f4" if is_dark else "#475569"
