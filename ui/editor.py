@@ -4,12 +4,12 @@ Auto-Indentation, and Error/Step Line Highlighting.
 """
 
 import re
-from PyQt5.QtWidgets import QWidget, QPlainTextEdit, QTextEdit
+from PyQt5.QtWidgets import QWidget, QPlainTextEdit, QTextEdit, QApplication
 from PyQt5.QtGui import (
     QColor, QTextFormat, QPainter, QFont, QSyntaxHighlighter,
     QTextCharFormat, QTextCursor
 )
-from PyQt5.QtCore import Qt, QRect, QSize
+from PyQt5.QtCore import Qt, QRect, QSize, QTimer
 
 from ui.editor_themes import (
     DEFAULT_SYNTAX_COLORS_DARK,
@@ -201,6 +201,12 @@ class AlgoCodeEditor(QPlainTextEdit):
 
         self.current_error_line = None
         self.current_exec_line = None
+        self._extra_cursors = []
+        self._multi_cursor_target_col = None
+        self._multi_cursor_visible = True
+        self._default_cursor_width = self.cursorWidth()
+        self._multi_cursor_blink_timer = QTimer(self)
+        self._multi_cursor_blink_timer.timeout.connect(self._toggle_multi_cursor_blink)
 
         self.blockCountChanged.connect(self.update_line_number_area_width)
         self.updateRequest.connect(self.update_line_number_area)
@@ -300,7 +306,104 @@ class AlgoCodeEditor(QPlainTextEdit):
             exec_sel.cursor = cursor
             extra_selections.append(exec_sel)
 
+        # Highlight multi-cursor selections if any
+        if self._extra_cursors:
+            sel_color = self.palette().highlight().color()
+            sel_color.setAlpha(90)
+            for c in self._extra_cursors:
+                if c.hasSelection():
+                    mc_sel = QTextEdit.ExtraSelection()
+                    mc_sel.format.setBackground(sel_color)
+                    mc_sel.cursor = QTextCursor(c)
+                    extra_selections.append(mc_sel)
+
         self.setExtraSelections(extra_selections)
+
+    def _toggle_multi_cursor_blink(self):
+        if not self._extra_cursors:
+            self._multi_cursor_blink_timer.stop()
+            return
+        self._multi_cursor_visible = not self._multi_cursor_visible
+        self.viewport().update()
+
+    def _reset_multi_cursor_blink(self):
+        self._multi_cursor_visible = True
+        flash_ms = QApplication.cursorFlashTime()
+        if flash_ms > 0:
+            self._multi_cursor_blink_timer.start(flash_ms // 2)
+        else:
+            self._multi_cursor_blink_timer.stop()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self._extra_cursors and self._multi_cursor_visible:
+            painter = QPainter(self.viewport())
+            caret_color = QColor("#cdd6f4") if self.is_dark else QColor("#1e293b")
+            cw = max(1, self._default_cursor_width)
+            for c in [self.textCursor()] + self._extra_cursors:
+                r = self.cursorRect(c)
+                painter.fillRect(QRect(r.left(), r.top(), cw, r.height()), caret_color)
+            painter.end()
+
+    def has_multi_cursors(self) -> bool:
+        return bool(self._extra_cursors)
+
+    def clear_multi_cursors(self):
+        if self._extra_cursors or self._multi_cursor_target_col is not None:
+            self._extra_cursors = []
+            self._multi_cursor_target_col = None
+            self._multi_cursor_visible = True
+            self._multi_cursor_blink_timer.stop()
+            self.setCursorWidth(self._default_cursor_width)
+            self.highlight_current_line()
+            self.viewport().update()
+
+    def add_cursor_at_line(self, direction: int):
+        """Adds a cursor on the line above (-1) or below (+1) for multi-line editing."""
+        if direction not in (-1, 1):
+            return
+        doc = self.document()
+        primary = self.textCursor()
+        if self._multi_cursor_target_col is None:
+            self._multi_cursor_target_col = primary.positionInBlock()
+
+        all_cursors = [primary] + self._extra_cursors
+        block_nos = [c.blockNumber() for c in all_cursors]
+        target_no = min(block_nos) - 1 if direction < 0 else max(block_nos) + 1
+        if target_no < 0 or target_no >= doc.blockCount():
+            return
+
+        target_block = doc.findBlockByNumber(target_no)
+        col = min(self._multi_cursor_target_col, len(target_block.text()))
+        new_c = QTextCursor(target_block)
+        new_c.setPosition(target_block.position() + col)
+        self._extra_cursors.append(new_c)
+        self.setCursorWidth(0)
+        self._reset_multi_cursor_blink()
+        self.highlight_current_line()
+        self.viewport().update()
+
+    def add_cursor_at_pos(self, pos):
+        """Adds an extra cursor at the given widget coordinate."""
+        clicked = self.cursorForPosition(pos)
+        existing = {self.textCursor().position()} | {c.position() for c in self._extra_cursors}
+        if clicked.position() not in existing:
+            self._extra_cursors.append(clicked)
+            self._multi_cursor_target_col = None
+            self.setCursorWidth(0)
+            self._reset_multi_cursor_blink()
+            self.highlight_current_line()
+            self.viewport().update()
+
+    def mousePressEvent(self, event):
+        mods = event.modifiers()
+        if (mods & Qt.ShiftModifier) and (mods & Qt.AltModifier) and event.button() == Qt.LeftButton:
+            self.add_cursor_at_pos(event.pos())
+            event.accept()
+            return
+        if event.button() == Qt.LeftButton and self._extra_cursors:
+            self.clear_multi_cursors()
+        super().mousePressEvent(event)
 
     def set_error_line(self, line_num):
         self.current_error_line = line_num
@@ -436,9 +539,241 @@ class AlgoCodeEditor(QPlainTextEdit):
                 new_cursor.setPosition(target_block.position() + new_col)
                 self.setTextCursor(new_cursor)
 
+    def _selected_block_range(self, cursor: QTextCursor):
+        """Returns (start_block_no, end_block_no) covered by cursor or its selection."""
+        doc = self.document()
+        start_pos = cursor.selectionStart()
+        end_pos = cursor.selectionEnd()
+        start_block = doc.findBlock(start_pos)
+        end_block = doc.findBlock(end_pos)
+        # If selection ends at the very start of the next block, exclude that trailing block
+        if end_pos > start_pos and end_pos == end_block.position():
+            end_block = end_block.previous()
+        return start_block.blockNumber(), end_block.blockNumber()
+
+    def _restore_cursor_positions(
+        self, anchor_block_no: int, anchor_col: int, pos_block_no: int, pos_col: int, has_selection: bool
+    ):
+        """Restores cursor (and selection if active) using block numbers and column offsets."""
+        doc = self.document()
+        new_anchor_block = doc.findBlockByNumber(anchor_block_no)
+        new_pos_block = doc.findBlockByNumber(pos_block_no)
+        if not new_anchor_block.isValid() or not new_pos_block.isValid():
+            return
+        new_cursor = self.textCursor()
+        new_cursor.setPosition(
+            new_anchor_block.position() + min(anchor_col, len(new_anchor_block.text()))
+        )
+        if has_selection:
+            new_cursor.setPosition(
+                new_pos_block.position() + min(pos_col, len(new_pos_block.text())),
+                QTextCursor.KeepAnchor,
+            )
+        self.setTextCursor(new_cursor)
+
+    def move_lines(self, direction: int):
+        """Moves the current line or selected lines up (-1) or down (+1)."""
+        if direction not in (-1, 1):
+            return
+        cursor = self.textCursor()
+        doc = self.document()
+        start_no, end_no = self._selected_block_range(cursor)
+
+        if direction < 0 and start_no == 0:
+            return
+        if direction > 0 and end_no >= doc.blockCount() - 1:
+            return
+
+        has_sel = cursor.hasSelection()
+        anchor_b = doc.findBlock(cursor.anchor())
+        pos_b = doc.findBlock(cursor.position())
+        anchor_no = anchor_b.blockNumber()
+        anchor_col = cursor.anchor() - anchor_b.position()
+        pos_no = pos_b.blockNumber()
+        pos_col = cursor.position() - pos_b.position()
+
+        range_start = start_no - 1 if direction < 0 else start_no
+        range_end = end_no if direction < 0 else end_no + 1
+
+        lines = [doc.findBlockByNumber(i).text() for i in range(range_start, range_end + 1)]
+        reordered = lines[1:] + [lines[0]] if direction < 0 else [lines[-1]] + lines[:-1]
+
+        first_block = doc.findBlockByNumber(range_start)
+        last_block = doc.findBlockByNumber(range_end)
+
+        cursor.beginEditBlock()
+        edit_cursor = QTextCursor(doc)
+        edit_cursor.setPosition(first_block.position())
+        edit_cursor.setPosition(last_block.position() + len(last_block.text()), QTextCursor.KeepAnchor)
+        edit_cursor.insertText("\n".join(reordered))
+        cursor.endEditBlock()
+
+        self._restore_cursor_positions(
+            anchor_no + direction, anchor_col, pos_no + direction, pos_col, has_sel
+        )
+
+    def duplicate_lines(self, direction: int):
+        """Duplicates the current line or selected lines above (-1) or below (+1)."""
+        if direction not in (-1, 1):
+            return
+        cursor = self.textCursor()
+        doc = self.document()
+        start_no, end_no = self._selected_block_range(cursor)
+
+        has_sel = cursor.hasSelection()
+        anchor_b = doc.findBlock(cursor.anchor())
+        pos_b = doc.findBlock(cursor.position())
+        anchor_no = anchor_b.blockNumber()
+        anchor_col = cursor.anchor() - anchor_b.position()
+        pos_no = pos_b.blockNumber()
+        pos_col = cursor.position() - pos_b.position()
+
+        lines = [doc.findBlockByNumber(i).text() for i in range(start_no, end_no + 1)]
+        first_block = doc.findBlockByNumber(start_no)
+        last_block = doc.findBlockByNumber(end_no)
+
+        cursor.beginEditBlock()
+        edit_cursor = QTextCursor(doc)
+        edit_cursor.setPosition(first_block.position())
+        edit_cursor.setPosition(last_block.position() + len(last_block.text()), QTextCursor.KeepAnchor)
+        edit_cursor.insertText("\n".join(lines + lines))
+        cursor.endEditBlock()
+
+        shift = len(lines) if direction > 0 else 0
+        self._restore_cursor_positions(
+            anchor_no + shift, anchor_col, pos_no + shift, pos_col, has_sel
+        )
+
+    def _handle_multi_cursor_key(self, event) -> bool:
+        """Handles navigation, selection, clipboard, and editing across all active cursors."""
+        key = event.key()
+        mods = event.modifiers()
+
+        if key == Qt.Key_Escape:
+            self.clear_multi_cursors()
+            return True
+
+        # Horizontal / line-bound navigation across all cursors (with optional Shift selection)
+        nav_ops = {
+            Qt.Key_Left: QTextCursor.WordLeft if (mods & Qt.ControlModifier) else QTextCursor.Left,
+            Qt.Key_Right: QTextCursor.WordRight if (mods & Qt.ControlModifier) else QTextCursor.Right,
+            Qt.Key_Home: QTextCursor.StartOfBlock,
+            Qt.Key_End: QTextCursor.EndOfBlock,
+        }
+        if key in nav_ops and not (mods & Qt.AltModifier):
+            move_mode = QTextCursor.KeepAnchor if (mods & Qt.ShiftModifier) else QTextCursor.MoveAnchor
+            op = nav_ops[key]
+            primary = self.textCursor()
+            primary.movePosition(op, move_mode)
+            for c in self._extra_cursors:
+                c.movePosition(op, move_mode)
+            self.setTextCursor(primary)
+            self._multi_cursor_target_col = primary.positionInBlock()
+            self._reset_multi_cursor_blink()
+            self.highlight_current_line()
+            self.viewport().update()
+            return True
+
+        # Up/Down without Alt exits multi-cursor mode and lets QPlainTextEdit navigate normally
+        if key in (Qt.Key_Up, Qt.Key_Down) and not (mods & Qt.AltModifier):
+            self.clear_multi_cursors()
+            return False
+
+        # Clipboard & undo/redo/select-all shortcuts
+        if mods & Qt.ControlModifier:
+            if key == Qt.Key_C:
+                ordered = sorted([self.textCursor()] + self._extra_cursors, key=lambda c: c.position())
+                parts = [c.selectedText().replace("\u2029", "\n") for c in ordered]
+                QApplication.clipboard().setText("\n".join(parts))
+                return True
+            if key == Qt.Key_V:
+                clip = QApplication.clipboard().text()
+                lines = clip.splitlines()
+                primary = self.textCursor()
+                ordered_asc = sorted([primary] + self._extra_cursors, key=lambda c: c.position())
+                per_cursor = lines if len(lines) == len(ordered_asc) else [clip] * len(ordered_asc)
+                primary.beginEditBlock()
+                for c, text_to_insert in reversed(list(zip(ordered_asc, per_cursor))):
+                    c.insertText(text_to_insert)
+                primary.endEditBlock()
+                self.setTextCursor(primary)
+                self._multi_cursor_target_col = primary.positionInBlock()
+                self._reset_multi_cursor_blink()
+                self.highlight_current_line()
+                self.viewport().update()
+                return True
+            if key == Qt.Key_A:
+                self.clear_multi_cursors()
+                return False
+            if key in (Qt.Key_Z, Qt.Key_Y):
+                return False
+
+        # Editing actions applied in reverse document order inside a single undo block
+        primary = self.textCursor()
+        ordered_desc = sorted([primary] + self._extra_cursors, key=lambda c: c.position(), reverse=True)
+
+        if key == Qt.Key_Backspace:
+            primary.beginEditBlock()
+            for c in ordered_desc:
+                if c.hasSelection():
+                    c.removeSelectedText()
+                else:
+                    c.deletePreviousChar()
+            primary.endEditBlock()
+        elif key == Qt.Key_Delete:
+            primary.beginEditBlock()
+            for c in ordered_desc:
+                if c.hasSelection():
+                    c.removeSelectedText()
+                else:
+                    c.deleteChar()
+            primary.endEditBlock()
+        elif key in (Qt.Key_Return, Qt.Key_Enter):
+            primary.beginEditBlock()
+            for c in ordered_desc:
+                c.insertText("\n")
+            primary.endEditBlock()
+        elif key == Qt.Key_Tab:
+            primary.beginEditBlock()
+            for c in ordered_desc:
+                c.insertText("  ")
+            primary.endEditBlock()
+        elif event.text() and event.text().isprintable() and not (mods & (Qt.ControlModifier | Qt.AltModifier)):
+            txt = event.text()
+            primary.beginEditBlock()
+            for c in ordered_desc:
+                c.insertText(txt)
+            primary.endEditBlock()
+        else:
+            return False
+
+        self.setTextCursor(primary)
+        self._multi_cursor_target_col = primary.positionInBlock()
+        self._reset_multi_cursor_blink()
+        self.highlight_current_line()
+        self.viewport().update()
+        return True
+
     def keyPressEvent(self, event):
-        """Auto-indent on Enter, Ctrl +/- zoom, and Ctrl+/ toggle comment."""
-        if event.modifiers() & Qt.ControlModifier:
+        """Auto-indent on Enter, Ctrl +/- zoom, Ctrl+/ comment, Alt+Up/Down move, Shift+Alt+Up/Down multi-cursor."""
+        mods = event.modifiers()
+        if (mods & Qt.AltModifier) and not (mods & Qt.ControlModifier):
+            if event.key() in (Qt.Key_Up, Qt.Key_Down):
+                direction = -1 if event.key() == Qt.Key_Up else 1
+                if mods & Qt.ShiftModifier:
+                    self.add_cursor_at_line(direction)
+                else:
+                    if self._extra_cursors:
+                        self.clear_multi_cursors()
+                    self.move_lines(direction)
+                event.accept()
+                return
+
+        if self._extra_cursors and self._handle_multi_cursor_key(event):
+            event.accept()
+            return
+
+        if mods & Qt.ControlModifier:
             if event.key() == Qt.Key_Slash or event.text() == '/':
                 self.toggle_comment()
                 event.accept()

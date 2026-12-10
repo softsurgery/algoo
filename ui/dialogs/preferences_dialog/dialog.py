@@ -107,7 +107,6 @@ class PreferencesDialog(QDialog):
         self.rb_system = self.page_theme.rb_system
         self.rb_light = self.page_theme.rb_light
         self.rb_dark = self.page_theme.rb_dark
-        self.lbl_sys_info = self.page_theme.lbl_sys_info
 
         self.combo_font_family = self.page_editor.combo_font_family
         self.spin_font_size = self.page_editor.spin_font_size
@@ -309,7 +308,6 @@ class PreferencesDialog(QDialog):
         from ui.theme_utils import apply_os_window_theme
         apply_os_window_theme(self, is_dark)
         if hasattr(self, "page_theme"):
-            self.page_theme.update_system_info(is_dark)
             if self.page_theme.get_selected_mode() == "system":
                 self.set_dark_mode(is_dark)
                 if hasattr(self, "rb_preview_dark") and hasattr(self, "rb_preview_light"):

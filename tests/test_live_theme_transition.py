@@ -124,21 +124,6 @@ class TestLiveThemeTransition(unittest.TestCase):
         # But app remains dark
         self.assertTrue(self.win.is_dark_mode)
 
-    def test_preferences_dialog_live_system_update(self):
-        """PreferencesDialog updates its system info label live when system theme changes."""
-        dlg = PreferencesDialog(self.win, is_dark=self.win.is_dark_mode, db=self.db)
-        dlg.show()
-
-        # Simulate system transition to Dark
-        dlg._on_system_theme_changed(True)
-        self.assertIn("Sombre", dlg.page_theme.lbl_sys_info.text())
-
-        # Simulate system transition to Light
-        dlg._on_system_theme_changed(False)
-        self.assertIn("Clair", dlg.page_theme.lbl_sys_info.text())
-
-        dlg.close()
-
     def test_standard_qt_window_flags_and_native_window_manager(self):
         """Verifies all windows use standard Qt window flags and native OS window management."""
         from ui.dialogs import InsertCodeDialog

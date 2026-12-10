@@ -363,6 +363,44 @@ class TestComponents(unittest.TestCase):
         tabs.set_dark_mode(False)
         self.assertIn("#ffffff", tabs.styleSheet())
 
+    def test_app_tab_widget_header_scrollbar(self):
+        tabs = AppTabWidget(
+            tabs=[(QWidget(), f"Long Tab Header {i}") for i in range(6)],
+            is_dark=False,
+        )
+        tabs.resize(250, 200)
+        tabs.show()
+        self.app.processEvents()
+
+        hbar = tabs._tab_scroll_area.horizontalScrollBar()
+        self.assertGreater(hbar.maximum(), 0)
+        # Tab headers must not be squeezed below their full sizeHint width
+        self.assertGreaterEqual(tabs.tabBar().width(), tabs.tabBar().sizeHint().width())
+
+        # Mouse wheel over tabBar scrolls horizontally
+        from PyQt5.QtGui import QWheelEvent
+        from PyQt5.QtCore import QPointF
+        hbar.setValue(0)
+        wheel_ev = QWheelEvent(
+            QPointF(10, 10), QPointF(10, 10),
+            QPointF(0, -120).toPoint(), QPointF(0, -120).toPoint(),
+            -120, Qt.Vertical, Qt.NoButton, Qt.NoModifier,
+        )
+        QApplication.sendEvent(tabs.tabBar(), wheel_ev)
+        self.assertGreater(hbar.value(), 0)
+
+        # Selecting the last tab scrolls it into view
+        hbar.setValue(0)
+        tabs.setCurrentIndex(tabs.count() - 1)
+        self.app.processEvents()
+        self.assertGreater(hbar.value(), 0)
+
+        # Wide enough for all tabs -> scrollbar no longer needed
+        tabs.resize(1200, 200)
+        self.app.processEvents()
+        self.assertEqual(hbar.maximum(), 0)
+        tabs.close()
+
     def test_app_info_table_props_and_theme(self):
         tbl = AppInfoTable(
             rows=[("Développeur", "softsurgery"), ("Moteur", "Python 3")],

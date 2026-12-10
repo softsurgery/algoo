@@ -488,6 +488,64 @@ class TestAlgoTranspiler(unittest.TestCase):
             exec(py, ns)
         self.assertEqual(buf.getvalue().strip(), "42")
 
+    def test_pour_parenthesized_negative_step_finpour(self):
+        """Verifies 'pour i de long(ch) -1 à 0 (pas -1) faire ... finpour'."""
+        algo = """
+        ALGORITHME InverserChaine
+        DEBUT
+          ch <- "algoo"
+          ch1 <- ""
+          pour i de long(ch) -1 à 0 (pas -1) faire
+            ch1 <- ch1 + ch[i]
+          finpour
+          Ecrire_nl(ch1)
+        FIN
+        Tableau de déclaration des objets
+        Objet    Type / Nature
+        ch, ch1  Chaîne
+        i        Entier
+        """
+        py = self.transpiler.compile(algo)
+        import io, contextlib
+        buf = io.StringIO()
+        ns = {'__name__': '__main__'}
+        with contextlib.redirect_stdout(buf):
+            exec(py, ns)
+        self.assertEqual(buf.getvalue().strip(), "oogla")
+
+    def test_pour_step_syntax_variants(self):
+        """Verifies (pas = -1), pas -1, pas = 2, and variable named 'pas'."""
+        algo = """
+        ALGORITHME TestPasVariants
+        DEBUT
+          r1 <- 0
+          pour i de 4 à 0 (pas = -2) faire
+            r1 <- r1 + i
+          finpour
+          r2 <- 0
+          pour i de 3 à 1 pas -1 faire
+            r2 <- r2 + i
+          finpour
+          pas <- 2
+          r3 <- 0
+          pour i de 0 à pas faire
+            r3 <- r3 + i
+          finpour
+          Ecrire_nl(r1, r2, r3)
+        FIN
+        Tableau de déclaration des objets
+        Objet            Type / Nature
+        i, r1, r2, r3    Entier
+        pas              Entier
+        """
+        py = self.transpiler.compile(algo)
+        import io, contextlib
+        buf = io.StringIO()
+        ns = {'__name__': '__main__'}
+        with contextlib.redirect_stdout(buf):
+            exec(py, ns)
+        self.assertEqual(buf.getvalue().strip(), "6 6 3")
+
 
 if __name__ == '__main__':
     unittest.main()

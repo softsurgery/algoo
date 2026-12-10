@@ -23,6 +23,8 @@ def create_section_header(title: str, description: str) -> QWidget:
     lbl_desc.setFont(QFont("SansSerif", 9))
     lay.addWidget(lbl_desc)
 
+    lay.addSpacing(8)
+
     sep = QFrame()
     sep.setFrameShape(QFrame.HLine)
     sep.setObjectName("pref_separator")

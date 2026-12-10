@@ -672,7 +672,7 @@ class MainWindow(QMainWindow):
             "DEBUT\n"
             "  Ecrire_nl(\"Bonjour le monde !\")\n"
             "FIN\n"
-            "Tableau de déclaration des objets globaux\n"
+            "Tableau de déclaration des objets\n"
             "Objet          Type / Nature\n"
         )
         editor.setPlainText(default_content)
