@@ -271,6 +271,29 @@ class TestUIMenusAndDialogs(unittest.TestCase):
         self.assertNotIn("#fee2e2", close_dark_hover_block, "Dark mode close button hover must not be white/fee2e2")
         self.assertIn("#313244", close_dark_hover_block, "Dark mode close button hover should use #313244")
 
+    def test_symbols_bar_scrollable_no_squeeze(self):
+        from PyQt5.QtWidgets import QPushButton
+        from PyQt5.QtCore import Qt
+
+        sb = self.win.symbols_bar
+        self.assertEqual(sb.scroll_area.verticalScrollBarPolicy(), Qt.ScrollBarAlwaysOff)
+        self.assertEqual(sb.scroll_area.horizontalScrollBarPolicy(), Qt.ScrollBarAsNeeded)
+
+        # Narrow window: buttons must keep their sizeHint width and horizontal scrollbar activates
+        self.win.resize(500, 500)
+        app.processEvents()
+        hbar = sb.scroll_area.horizontalScrollBar()
+        self.assertGreater(hbar.maximum(), 0)
+        for btn in sb.findChildren(QPushButton):
+            self.assertGreaterEqual(btn.width(), btn.sizeHint().width(), f"{btn.text()} was squeezed")
+
+        # Wide window: horizontal scrollbar is not needed and buttons still keep their size
+        self.win.resize(1400, 500)
+        app.processEvents()
+        self.assertEqual(hbar.maximum(), 0)
+        for btn in sb.findChildren(QPushButton):
+            self.assertGreaterEqual(btn.width(), btn.sizeHint().width(), f"{btn.text()} was squeezed")
+
 
 if __name__ == '__main__':
     unittest.main()
